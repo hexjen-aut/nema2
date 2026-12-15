@@ -1,4 +1,5 @@
 import { getResendClient, EMAIL_FROM, ADMIN_EMAIL } from "@/lib/resend";
+import type { PaymentMethod, RibInfo } from "@/lib/payment";
 
 const COLORS = {
   ivoire: "#F3E7D5",
@@ -58,16 +59,49 @@ async function send(to: string, subject: string, html: string) {
   }
 }
 
+function paymentInstructions(params: {
+  orderNumber: number;
+  totalAmount: number;
+  paymentMethod: PaymentMethod;
+  depositAmount: number;
+  rib: RibInfo | null;
+}) {
+  if (params.paymentMethod === "cod") {
+    return paragraph(
+      `Paiement : <strong>à la livraison</strong> — ${params.totalAmount.toFixed(0)} DH à régler à la remise de votre commande.`
+    );
+  }
+  const balance = params.totalAmount - params.depositAmount;
+  let html = paragraph(
+    `Paiement par virement : un acompte de <strong>${params.depositAmount.toFixed(0)} DH</strong> est à régler pour lancer la fabrication, le solde de ${balance.toFixed(0)} DH étant à régler à la livraison.`
+  );
+  if (params.rib) {
+    html +=
+      paragraph(
+        `Banque : <strong>${params.rib.bank}</strong><br/>Titulaire : <strong>${params.rib.holder}</strong><br/>RIB : <strong>${params.rib.rib}</strong><br/>Référence à indiquer : <strong>NEMA-${params.orderNumber}</strong>`
+      ) +
+      (params.rib.note ? paragraph(params.rib.note) : "") +
+      paragraph(`Après votre virement, écrivez-nous depuis la messagerie de votre commande (« Mes commandes ») en joignant votre justificatif.`);
+  } else {
+    html += paragraph(`Nos coordonnées bancaires vous seront communiquées depuis votre espace « Mes commandes ».`);
+  }
+  return html;
+}
+
 export async function sendOrderConfirmationEmail(params: {
   to: string;
   orderNumber: number;
   productName: string;
   totalAmount: number;
+  paymentMethod: PaymentMethod;
+  depositAmount: number;
+  rib: RibInfo | null;
 }) {
   const html = wrapper(
     `Commande #${params.orderNumber} confirmée`,
     paragraph(`Merci pour votre commande — <strong>${params.productName}</strong>.`) +
       paragraph(`Montant total : <strong>${params.totalAmount.toFixed(0)} DH</strong>.`) +
+      paymentInstructions(params) +
       paragraph(`Vous pouvez suivre son avancement à tout moment depuis votre espace « Mes commandes ».`)
   );
   await send(params.to, `Commande #${params.orderNumber} confirmée — NEMA`, html);

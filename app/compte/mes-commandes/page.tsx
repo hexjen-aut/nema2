@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import OrderMessages from "@/components/OrderMessages";
+import { PAYMENT_METHOD_LABELS, getRibInfo } from "@/lib/payment";
 
 const STATUS_LABELS: Record<string, string> = {
   nouvelle: "Nouvelle",
@@ -26,7 +27,7 @@ export default async function MesCommandesPage() {
   const { data: orders } = await supabase
     .from("orders")
     .select(
-      `id, order_number, total_amount, deposit_paid, balance_paid, status, created_at,
+      `id, order_number, total_amount, deposit_amount, deposit_paid, balance_paid, payment_method, status, created_at,
        order_items (
          quantity,
          products ( name ),
@@ -41,6 +42,8 @@ export default async function MesCommandesPage() {
     )
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
+
+  const rib = await getRibInfo(supabase);
 
   return (
     <div className="mx-auto max-w-wrap px-6 py-12">
@@ -105,10 +108,35 @@ export default async function MesCommandesPage() {
                     {colorNames.length > 0 ? colorNames.join(" + ") : "—"}
                   </p>
                   <p className="text-sm text-ink/50">
-                    {o.deposit_paid ? "Acompte payé" : "Acompte en attente"}
+                    {PAYMENT_METHOD_LABELS[o.payment_method as "rib" | "cod"] || "—"}
                     {" · "}
-                    {o.balance_paid ? "Solde payé" : "Solde en attente"}
+                    {o.payment_method === "cod"
+                      ? o.balance_paid
+                        ? "Réglée à la livraison"
+                        : "À régler à la livraison"
+                      : `${o.deposit_paid ? "Acompte payé" : "Acompte en attente"} · ${
+                          o.balance_paid ? "Solde payé" : "Solde en attente"
+                        }`}
                   </p>
+                  {o.payment_method === "rib" && !o.deposit_paid && (
+                    <div className="mt-3 rounded-xl border border-orange/30 bg-orange/10 p-3 text-sm text-ink/80">
+                      <p>
+                        Acompte à virer : <strong>{Number(o.deposit_amount).toFixed(0)} DH</strong> — référence{" "}
+                        <strong>NEMA-{o.order_number}</strong>
+                      </p>
+                      {rib ? (
+                        <p className="mt-1">
+                          {rib.bank} · {rib.holder} · RIB <strong>{rib.rib}</strong>
+                          {rib.note ? ` — ${rib.note}` : ""}
+                        </p>
+                      ) : (
+                        <p className="mt-1">Nos coordonnées bancaires vous seront communiquées par message.</p>
+                      )}
+                      <p className="mt-1 text-xs text-ink/60">
+                        Après le virement, envoyez votre justificatif via la messagerie ci-dessous.
+                      </p>
+                    </div>
+                  )}
                 </div>
               </div>
 
