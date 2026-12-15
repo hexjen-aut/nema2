@@ -18,6 +18,7 @@ import Garanties from "@/components/Garanties";
 import CTAFinal from "@/components/CTAFinal";
 import Footer from "@/components/Footer";
 import { createClient } from "@/lib/supabase/server";
+import { FALLBACK_IMAGES, withFallbackCategories } from "@/lib/fallback-images";
 
 export default async function Home() {
   const supabase = createClient();
@@ -27,10 +28,12 @@ export default async function Home() {
 
   const accountHref = user ? "/compte/mon-compte" : "/compte/connexion";
 
-  const { data: categories } = await supabase
+  const { data: rawCategories } = await supabase
     .from("categories")
     .select("id, name, slug, description, image_url")
     .order("position", { ascending: true });
+
+  const categories = withFallbackCategories(rawCategories || []);
 
   const { data: rawProducts } = await supabase
     .from("products")
@@ -41,9 +44,19 @@ export default async function Home() {
     .order("created_at", { ascending: false });
 
   const { data: settingsRows } = await supabase.from("settings").select("key, value");
-  const content = new Map<string, string>(
+  const stored = new Map<string, string>(
     (settingsRows || []).map((r: any) => [r.key, r.value?.image_url || null])
   );
+  // Photo envoyée depuis l'admin, sinon photo d'exemple facultative.
+  const content = {
+    get: (key: string) => stored.get(key) || FALLBACK_IMAGES[key] || null,
+  };
+
+  // Carrousel : dès qu'une photo Hero est envoyée, seules les photos de la
+  // cliente sont utilisées (les photos d'exemple ne s'y mélangent pas).
+  const heroKeys = ["hero", "hero_2", "hero_3", "hero_4"];
+  const hasOwnHero = heroKeys.some((k) => stored.get(k));
+  const heroImages = heroKeys.map((k) => (hasOwnHero ? stored.get(k) || null : content.get(k)));
 
   const products = (rawProducts || []).map((p: any) => ({
     id: p.id,
@@ -62,16 +75,9 @@ export default async function Home() {
 
       <Navbar accountHref={accountHref} />
 
-      <Hero
-        images={[
-          content.get("hero"),
-          content.get("hero_2"),
-          content.get("hero_3"),
-          content.get("hero_4"),
-        ]}
-      />
+      <Hero images={heroImages} />
 
-      <ProductsGrid products={products} categories={categories || []} />
+      <ProductsGrid products={products} categories={categories} />
 
       <Philosophie imageUrl={content.get("philosophie")} />
 
@@ -81,7 +87,7 @@ export default async function Home() {
 
       <Univers />
 
-      <Collections categories={categories || []} />
+      <Collections categories={categories} />
 
       <Creez
         images={{

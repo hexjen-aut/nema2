@@ -35,7 +35,7 @@ const SECTIONS = [
   },
   {
     title: "Contenu Home",
-    text: "Les photos affichées sur la page d'accueil du site (Hero, Philosophie...). Tant qu'aucune photo n'est ajoutée, un emplacement réservé s'affiche à la place sur le site.",
+    text: "Les photos affichées sur la page d'accueil du site (Hero, Philosophie...). Tant qu'aucune photo n'est ajoutée, une photo d'exemple facultative s'affiche à la place sur le site ; elle disparaît dès que vous envoyez la vôtre.",
   },
   {
     title: "Paiement",
