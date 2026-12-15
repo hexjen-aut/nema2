@@ -9,6 +9,7 @@ const navItems = [
   { href: "/admin/commandes", label: "Commandes" },
   { href: "/admin/produits", label: "Produits" },
   { href: "/admin/paiement", label: "Paiement" },
+  { href: "/admin/livraison", label: "Livraison" },
   { href: "/admin/categories", label: "Catégories" },
   { href: "/admin/fils", label: "Fils" },
   { href: "/admin/prix", label: "Prix" },

@@ -30,5 +30,11 @@ export default async function PersonnaliserPage({
 
   if (!product || !product.is_active) notFound();
 
-  return <Configurator product={product as any} />;
+  const { data: zones } = await supabase
+    .from("shipping_zones")
+    .select("id, name, fee, delay_min, delay_max, free_above")
+    .eq("is_active", true)
+    .order("position", { ascending: true });
+
+  return <Configurator product={product as any} zones={(zones || []) as any} />;
 }

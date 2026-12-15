@@ -91,9 +91,13 @@ export default async function CGVPage() {
       <div>
         <h2>Article 6 — Livraison</h2>
         <p>
-          <strong>[À COMPLÉTER — zones de livraison, transporteur(s) et frais
-          de livraison]</strong>. La cliente est responsable de l'exactitude de
-          l'adresse fournie lors de la commande.
+          La livraison s'effectue à l'adresse indiquée lors de la commande,
+          dans la zone de livraison choisie. Les frais de livraison et le
+          délai de transport propres à chaque zone sont affichés avant la
+          validation de la commande ; les frais sont ajoutés au montant total.
+          Le délai de transport s'ajoute au délai de fabrication. Un numéro de
+          suivi est communiqué dès l'expédition. La cliente est responsable de
+          l'exactitude de l'adresse fournie lors de la commande.
         </p>
       </div>
 

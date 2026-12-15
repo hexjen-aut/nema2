@@ -27,7 +27,7 @@ export default async function MesCommandesPage() {
   const { data: orders } = await supabase
     .from("orders")
     .select(
-      `id, order_number, total_amount, deposit_amount, deposit_paid, balance_paid, payment_method, status, created_at,
+      `id, order_number, total_amount, deposit_amount, deposit_paid, balance_paid, payment_method, shipping_fee, shipping_zone, carrier, tracking_number, status, created_at,
        order_items (
          quantity,
          products ( name ),
@@ -118,6 +118,18 @@ export default async function MesCommandesPage() {
                           o.balance_paid ? "Solde payé" : "Solde en attente"
                         }`}
                   </p>
+                  {o.shipping_zone && (
+                    <p className="text-sm text-ink/50">
+                      Livraison {o.shipping_zone} :{" "}
+                      {Number(o.shipping_fee) > 0 ? `${Number(o.shipping_fee).toFixed(0)} DH (inclus dans le total)` : "offerte"}
+                    </p>
+                  )}
+                  {(o.carrier || o.tracking_number) && (
+                    <p className="mt-1 text-sm text-ink/70">
+                      Colis expédié{o.carrier ? ` avec ${o.carrier}` : ""}
+                      {o.tracking_number ? ` · suivi n° ${o.tracking_number}` : ""}
+                    </p>
+                  )}
                   {o.payment_method === "rib" && !o.deposit_paid && (
                     <div className="mt-3 rounded-xl border border-orange/30 bg-orange/10 p-3 text-sm text-ink/80">
                       <p>

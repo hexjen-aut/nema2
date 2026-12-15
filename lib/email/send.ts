@@ -96,15 +96,40 @@ export async function sendOrderConfirmationEmail(params: {
   paymentMethod: PaymentMethod;
   depositAmount: number;
   rib: RibInfo | null;
+  shippingZone?: string | null;
+  shippingFee?: number;
 }) {
   const html = wrapper(
     `Commande #${params.orderNumber} confirmée`,
     paragraph(`Merci pour votre commande — <strong>${params.productName}</strong>.`) +
       paragraph(`Montant total : <strong>${params.totalAmount.toFixed(0)} DH</strong>.`) +
+      (params.shippingZone
+        ? paragraph(
+            `Livraison (${params.shippingZone}) : ${params.shippingFee ? `${params.shippingFee.toFixed(0)} DH, inclus dans le total` : "offerte"}.`
+          )
+        : "") +
       paymentInstructions(params) +
       paragraph(`Vous pouvez suivre son avancement à tout moment depuis votre espace « Mes commandes ».`)
   );
   await send(params.to, `Commande #${params.orderNumber} confirmée — NEMA`, html);
+}
+
+export async function sendOrderTrackingEmail(params: {
+  to: string;
+  orderNumber: number;
+  carrier: string | null;
+  trackingNumber: string | null;
+}) {
+  const html = wrapper(
+    `Commande #${params.orderNumber} — suivi du colis`,
+    paragraph(`Votre commande est en route.`) +
+      (params.carrier ? paragraph(`Transporteur : <strong>${params.carrier}</strong>`) : "") +
+      (params.trackingNumber
+        ? paragraph(`Numéro de suivi : <strong>${params.trackingNumber}</strong>`)
+        : "") +
+      paragraph(`Retrouvez ces informations dans votre espace « Mes commandes ».`)
+  );
+  await send(params.to, `Commande #${params.orderNumber} — suivi du colis`, html);
 }
 
 export async function sendOrderStatusUpdateEmail(params: {
