@@ -4,6 +4,7 @@ import { CONTENT_KEYS } from "./content-keys";
 import ImageUploadField from "@/components/admin/ImageUploadField";
 import HelpTip from "@/components/admin/HelpTip";
 import ReframeButton from "@/components/admin/ReframeButton";
+import { FALLBACK_IMAGES } from "@/lib/fallback-images";
 
 export default async function ContenuPage() {
   const supabase = createClient();
@@ -21,7 +22,8 @@ export default async function ContenuPage() {
       <p className="mt-1 text-sm text-ink/60">
         Les visuels éditoriaux affichés sur la page d'accueil (Hero, Créez,
         Histoire, NEMA en situation, Aperçu IA). Tant qu'une image n'est pas
-        ajoutée ici, un emplacement réservé s'affiche à la place sur le site.
+        ajoutée ici, une photo d'exemple s'affiche à la place sur le site :
+        elle est facultative et disparaît dès que vous envoyez la vôtre.
       </p>
 
       {sections.map((section) => (
@@ -33,15 +35,24 @@ export default async function ContenuPage() {
               return (
                 <div key={c.key} className="rounded-2xl border border-ink/10 bg-card p-4">
                   <div className="mb-3 aspect-[4/3] overflow-hidden rounded-xl bg-linen">
-                    {imageUrl ? (
+                    {imageUrl || FALLBACK_IMAGES[c.key] ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={imageUrl} alt={c.label} className="h-full w-full object-cover" />
+                      <img
+                        src={imageUrl || FALLBACK_IMAGES[c.key]}
+                        alt={c.label}
+                        className="h-full w-full object-cover"
+                      />
                     ) : (
                       <div className="flex h-full items-center justify-center text-xs text-ink/40">
                         Pas d'image — placeholder affiché sur le site
                       </div>
                     )}
                   </div>
+                  {!imageUrl && FALLBACK_IMAGES[c.key] && (
+                    <p className="-mt-1 mb-2 text-[11px] text-ink/50">
+                      Photo d'exemple affichée sur le site. Envoyez la vôtre pour la remplacer.
+                    </p>
+                  )}
                   <div className="flex items-center gap-1.5">
                     <p className="text-sm">{c.label}</p>
                     <HelpTip text="Cette photo s'affiche à cet endroit précis sur la page d'accueil du site. Choisissez un fichier, attendez la barre de progression, puis cliquez sur Envoyer." />
@@ -78,7 +89,7 @@ export default async function ContenuPage() {
                       <button type="submit" className="text-xs text-ink/40 hover:text-red-700">
                         Retirer l'image
                       </button>
-                      <HelpTip text="Supprime la photo actuelle. Le site affichera un emplacement réservé à la place, tant qu'aucune nouvelle photo n'est envoyée." />
+                      <HelpTip text="Supprime la photo actuelle. Le site affichera de nouveau la photo d'exemple, tant qu'aucune nouvelle photo n'est envoyée." />
                     </form>
                     </div>
                   )}
