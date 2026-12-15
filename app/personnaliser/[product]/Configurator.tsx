@@ -5,6 +5,7 @@ import Link from "next/link";
 import { submitOrder } from "./actions";
 import { createClient as createClientBrowser } from "@/lib/supabase/client";
 import { PAYMENT_METHOD_LABELS, computeDeposit, type PaymentMethod } from "@/lib/payment";
+import { computeShippingFee, formatDelay, type ShippingZone } from "@/lib/shipping";
 
 type MaterialColor = {
   id: string;
@@ -85,7 +86,7 @@ function AccordionSection({
   );
 }
 
-export default function Configurator({ product }: { product: Product }) {
+export default function Configurator({ product, zones }: { product: Product; zones: ShippingZone[] }) {
   const availableMaterials = useMemo(
     () =>
       product.product_materials
@@ -116,6 +117,7 @@ export default function Configurator({ product }: { product: Product }) {
   const [optionIds, setOptionIds] = useState<string[]>([]);
   const [quantity, setQuantity] = useState(1);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("rib");
+  const [zoneId, setZoneId] = useState<string>("");
   const [comments, setComments] = useState("");
 
   const [generatedImageUrl, setGeneratedImageUrl] = useState<string | null>(null);
@@ -154,7 +156,10 @@ export default function Configurator({ product }: { product: Product }) {
     return Number(product.base_price) + materialDelta + sizeDelta + optionsTotal;
   }, [product.base_price, selectedMaterial, selectedSize, selectedOptions]);
 
-  const totalPrice = unitPrice * quantity;
+  const subtotal = unitPrice * quantity;
+  const selectedZone = zones.find((z) => z.id === zoneId);
+  const shippingFee = computeShippingFee(selectedZone, subtotal);
+  const totalPrice = subtotal + shippingFee;
   const depositNow = computeDeposit(totalPrice, paymentMethod);
 
   // Compteur "X/5" approximatif : Fil, Couleur, Taille (ou non applicable),
@@ -225,6 +230,7 @@ export default function Configurator({ product }: { product: Product }) {
     materialId &&
       materialColorIds.length > 0 &&
       (!hasSizes || sizeId) &&
+      (zones.length === 0 || zoneId) &&
       generatedImageUrl &&
       addressLine &&
       city &&
@@ -245,6 +251,7 @@ export default function Configurator({ product }: { product: Product }) {
       totalPrice: unitPrice,
       quantity,
       paymentMethod,
+      zoneId: zoneId || null,
       comments,
       address: {
         label: addressLabel,
@@ -571,6 +578,12 @@ export default function Configurator({ product }: { product: Product }) {
                 : "Aucune"}
             </li>
             <li>Quantité : {quantity}</li>
+            {selectedZone && (
+              <li>
+                Livraison ({selectedZone.name}) :{" "}
+                {shippingFee > 0 ? `${shippingFee.toFixed(0)} DH` : "offerte"}
+              </li>
+            )}
           </ul>
 
           <div>
@@ -608,6 +621,29 @@ export default function Configurator({ product }: { product: Product }) {
 
           <div className="space-y-3 border-t border-noir/10 pt-5">
             <p className="text-xs tracking-label text-noir/40">LIVRAISON</p>
+            {zones.length > 0 && (
+              <div>
+                <select
+                  value={zoneId}
+                  onChange={(e) => setZoneId(e.target.value)}
+                  required
+                  className="w-full rounded-lg border border-noir/15 bg-ivoire px-3 py-2 text-sm outline-none focus:border-orange"
+                >
+                  <option value="">Zone de livraison</option>
+                  {zones.map((z) => (
+                    <option key={z.id} value={z.id}>
+                      {z.name}
+                    </option>
+                  ))}
+                </select>
+                {selectedZone && (
+                  <p className="mt-1 text-xs text-noir/50">
+                    {shippingFee > 0 ? `${shippingFee.toFixed(0)} DH` : "Livraison offerte"}
+                    {formatDelay(selectedZone) ? ` · délai de transport ${formatDelay(selectedZone)}` : ""}
+                  </p>
+                )}
+              </div>
+            )}
             <input
               value={addressLabel}
               onChange={(e) => setAddressLabel(e.target.value)}

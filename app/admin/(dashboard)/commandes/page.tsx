@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { updateOrderStatus, setOrderPaid } from "./actions";
+import { updateOrderStatus, setOrderPaid, setTracking } from "./actions";
 import { PAYMENT_METHOD_LABELS } from "@/lib/payment";
 import { STATUSES } from "./statuses";
 import OrderMessages from "@/components/OrderMessages";
@@ -20,7 +20,7 @@ export default async function CommandesPage() {
   const { data: orders } = await supabase
     .from("orders")
     .select(
-      `id, order_number, total_amount, deposit_amount, deposit_paid, balance_paid, payment_method,
+      `id, order_number, total_amount, deposit_amount, deposit_paid, balance_paid, payment_method, shipping_fee, shipping_zone, carrier, tracking_number,
        status, comments, created_at,
        profiles ( full_name, phone, avatar_url ),
        addresses ( address, city, country ),
@@ -156,7 +156,40 @@ export default async function CommandesPage() {
                 </form>
               </div>
 
-              <div className="md:col-span-3">
+              <div className="md:col-span-3 space-y-3">
+                <p className="text-sm text-ink/60">
+                  Livraison : {o.shipping_zone || "—"}
+                  {o.shipping_zone
+                    ? ` · ${Number(o.shipping_fee) > 0 ? `${Number(o.shipping_fee).toFixed(0)} DH` : "offerte"}`
+                    : ""}
+                </p>
+                <form
+                  action={setTracking.bind(null, o.id)}
+                  className="flex flex-wrap items-center gap-2 text-sm"
+                >
+                  <input
+                    name="carrier"
+                    defaultValue={o.carrier || ""}
+                    placeholder="Transporteur"
+                    className="rounded-lg border border-ink/15 bg-linen px-3 py-1.5"
+                  />
+                  <input
+                    name="tracking_number"
+                    defaultValue={o.tracking_number || ""}
+                    placeholder="N° de suivi"
+                    className="rounded-lg border border-ink/15 bg-linen px-3 py-1.5"
+                  />
+                  <label className="flex items-center gap-1.5 text-xs text-ink/60">
+                    <input type="checkbox" name="notify" /> Prévenir la cliente par email
+                  </label>
+                  <button
+                    type="submit"
+                    className="rounded-full bg-clay px-3 py-1 text-xs text-card hover:bg-ink transition-colors"
+                  >
+                    Enregistrer le suivi
+                  </button>
+                  <HelpTip text="Renseignez le transporteur et le numéro de suivi quand la commande part. Cochez la case pour envoyer ces informations à la cliente par email ; elle les voit aussi dans « Mes commandes »." />
+                </form>
                 <OrderMessages
                   orderId={o.id}
                   role="admin"

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { STATUSES } from "./statuses";
-import { sendOrderStatusUpdateEmail } from "@/lib/email/send";
+import { sendOrderStatusUpdateEmail, sendOrderTrackingEmail } from "@/lib/email/send";
 
 const STATUS_LABELS: Record<string, string> = {
   nouvelle: "Nouvelle",
@@ -49,4 +49,32 @@ export async function setOrderPaid(
   const supabase = createClient();
   await supabase.from("orders").update({ [field]: value }).eq("id", orderId);
   revalidatePath("/admin/commandes");
+}
+
+export async function setTracking(orderId: string, formData: FormData) {
+  const carrier = String(formData.get("carrier") || "").trim() || null;
+  const trackingNumber = String(formData.get("tracking_number") || "").trim() || null;
+  const notify = formData.get("notify") === "on";
+
+  const supabase = createClient();
+  const { data: order } = await supabase
+    .from("orders")
+    .update({ carrier, tracking_number: trackingNumber })
+    .eq("id", orderId)
+    .select("order_number, customer_email")
+    .single();
+  revalidatePath("/admin/commandes");
+
+  if (notify && order?.customer_email) {
+    try {
+      await sendOrderTrackingEmail({
+        to: order.customer_email,
+        orderNumber: order.order_number,
+        carrier,
+        trackingNumber,
+      });
+    } catch (err) {
+      console.error("[setTracking] erreur envoi email:", err);
+    }
+  }
 }

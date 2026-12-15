@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { sendOrderConfirmationEmail, sendAdminNewOrderEmail } from "@/lib/email/send";
+import { computeShippingFee, type ShippingZone } from "@/lib/shipping";
 import { computeDeposit, getRibInfo, isPaymentMethod, type PaymentMethod } from "@/lib/payment";
 
 type SubmitOrderInput = {
@@ -14,6 +15,7 @@ type SubmitOrderInput = {
   totalPrice: number;
   quantity: number;
   paymentMethod: PaymentMethod;
+  zoneId: string | null;
   comments: string;
   address: {
     label: string;
@@ -36,6 +38,17 @@ export async function submitOrder(input: SubmitOrderInput) {
   if (!isPaymentMethod(input.paymentMethod)) {
     return { error: "Veuillez choisir un mode de paiement." };
   }
+
+  // Zone de livraison : vérifiée avant toute écriture.
+  const { data: zones } = await supabase
+    .from("shipping_zones")
+    .select("id, name, fee, delay_min, delay_max, free_above")
+    .eq("is_active", true);
+  const zone = ((zones || []) as ShippingZone[]).find((z) => z.id === input.zoneId) || null;
+  if ((zones || []).length > 0 && !zone) {
+    return { error: "Veuillez choisir une zone de livraison." };
+  }
+
 
   if (!input.materialId || input.materialColorIds.length === 0) {
     return { error: "Veuillez choisir un fil et au moins une couleur avant de valider." };
@@ -117,8 +130,10 @@ export async function submitOrder(input: SubmitOrderInput) {
     return { error: "Impossible d'enregistrer l'adresse de livraison." };
   }
 
-  // 4. Commande
-  const totalAmount = input.totalPrice * input.quantity;
+  // 4. Commande — les frais de livraison sont recalculés côté serveur.
+  const subtotal = input.totalPrice * input.quantity;
+  const shippingFee = computeShippingFee(zone, subtotal);
+  const totalAmount = subtotal + shippingFee;
   const depositAmount = computeDeposit(totalAmount, input.paymentMethod);
 
   const { data: order, error: orderError } = await supabase
@@ -129,6 +144,8 @@ export async function submitOrder(input: SubmitOrderInput) {
       total_amount: totalAmount,
       deposit_amount: depositAmount,
       payment_method: input.paymentMethod,
+      shipping_fee: shippingFee,
+      shipping_zone: zone?.name ?? null,
       deposit_paid: false,
       balance_paid: false,
       status: "nouvelle",
@@ -174,6 +191,8 @@ export async function submitOrder(input: SubmitOrderInput) {
         paymentMethod: input.paymentMethod,
         depositAmount,
         rib: input.paymentMethod === "rib" ? await getRibInfo(supabase) : null,
+        shippingZone: zone?.name ?? null,
+        shippingFee,
       });
     }
     await sendAdminNewOrderEmail({
