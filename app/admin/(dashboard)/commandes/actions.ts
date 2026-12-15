@@ -39,3 +39,14 @@ export async function updateOrderStatus(orderId: string, formData: FormData) {
     }
   }
 }
+
+export async function setOrderPaid(
+  orderId: string,
+  field: "deposit_paid" | "balance_paid",
+  value: boolean
+) {
+  if (field !== "deposit_paid" && field !== "balance_paid") return;
+  const supabase = createClient();
+  await supabase.from("orders").update({ [field]: value }).eq("id", orderId);
+  revalidatePath("/admin/commandes");
+}

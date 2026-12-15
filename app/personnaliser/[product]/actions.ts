@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { sendOrderConfirmationEmail, sendAdminNewOrderEmail } from "@/lib/email/send";
+import { computeDeposit, getRibInfo, isPaymentMethod, type PaymentMethod } from "@/lib/payment";
 
 type SubmitOrderInput = {
   productId: string;
@@ -12,6 +13,7 @@ type SubmitOrderInput = {
   optionIds: string[];
   totalPrice: number;
   quantity: number;
+  paymentMethod: PaymentMethod;
   comments: string;
   address: {
     label: string;
@@ -30,6 +32,10 @@ export async function submitOrder(input: SubmitOrderInput) {
   } = await supabase.auth.getUser();
 
   if (!user) redirect("/compte/connexion");
+
+  if (!isPaymentMethod(input.paymentMethod)) {
+    return { error: "Veuillez choisir un mode de paiement." };
+  }
 
   if (!input.materialId || input.materialColorIds.length === 0) {
     return { error: "Veuillez choisir un fil et au moins une couleur avant de valider." };
@@ -113,7 +119,7 @@ export async function submitOrder(input: SubmitOrderInput) {
 
   // 4. Commande
   const totalAmount = input.totalPrice * input.quantity;
-  const depositAmount = Math.round(totalAmount * 0.4);
+  const depositAmount = computeDeposit(totalAmount, input.paymentMethod);
 
   const { data: order, error: orderError } = await supabase
     .from("orders")
@@ -122,6 +128,7 @@ export async function submitOrder(input: SubmitOrderInput) {
       address_id: address.id,
       total_amount: totalAmount,
       deposit_amount: depositAmount,
+      payment_method: input.paymentMethod,
       deposit_paid: false,
       balance_paid: false,
       status: "nouvelle",
@@ -164,6 +171,9 @@ export async function submitOrder(input: SubmitOrderInput) {
         orderNumber: order.order_number,
         productName,
         totalAmount,
+        paymentMethod: input.paymentMethod,
+        depositAmount,
+        rib: input.paymentMethod === "rib" ? await getRibInfo(supabase) : null,
       });
     }
     await sendAdminNewOrderEmail({

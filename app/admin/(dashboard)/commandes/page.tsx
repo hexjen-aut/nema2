@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
-import { updateOrderStatus } from "./actions";
+import { updateOrderStatus, setOrderPaid } from "./actions";
+import { PAYMENT_METHOD_LABELS } from "@/lib/payment";
 import { STATUSES } from "./statuses";
 import OrderMessages from "@/components/OrderMessages";
 import HelpTip from "@/components/admin/HelpTip";
@@ -19,7 +20,7 @@ export default async function CommandesPage() {
   const { data: orders } = await supabase
     .from("orders")
     .select(
-      `id, order_number, total_amount, deposit_amount, deposit_paid, balance_paid,
+      `id, order_number, total_amount, deposit_amount, deposit_paid, balance_paid, payment_method,
        status, comments, created_at,
        profiles ( full_name, phone, avatar_url ),
        addresses ( address, city, country ),
@@ -98,10 +99,37 @@ export default async function CommandesPage() {
                     {Number(o.total_amount).toFixed(0)} DH
                   </p>
                   <p className="text-ink/50">
-                    {o.deposit_paid ? "Acompte payé" : "Acompte en attente"}
-                    {" · "}
-                    {o.balance_paid ? "Solde payé" : "Solde en attente"}
+                    {PAYMENT_METHOD_LABELS[o.payment_method as "rib" | "cod"] || "—"}
                   </p>
+                  <div className="mt-1 flex flex-wrap justify-end gap-2">
+                    {Number(o.deposit_amount) > 0 && (
+                      <form action={setOrderPaid.bind(null, o.id, "deposit_paid", !o.deposit_paid)}>
+                        <button
+                          type="submit"
+                          className={`rounded-full px-3 py-1 text-xs ${
+                            o.deposit_paid ? "bg-moss/15 text-moss" : "bg-ink/10 text-ink/60"
+                          }`}
+                        >
+                          {o.deposit_paid
+                            ? `Acompte reçu (${Number(o.deposit_amount).toFixed(0)} DH)`
+                            : `Acompte attendu (${Number(o.deposit_amount).toFixed(0)} DH)`}
+                        </button>
+                      </form>
+                    )}
+                    <form action={setOrderPaid.bind(null, o.id, "balance_paid", !o.balance_paid)}>
+                      <button
+                        type="submit"
+                        className={`rounded-full px-3 py-1 text-xs ${
+                          o.balance_paid ? "bg-moss/15 text-moss" : "bg-ink/10 text-ink/60"
+                        }`}
+                      >
+                        {o.balance_paid
+                          ? "Solde encaissé"
+                          : `Solde à encaisser (${(Number(o.total_amount) - (o.deposit_paid ? Number(o.deposit_amount) : 0)).toFixed(0)} DH)`}
+                      </button>
+                    </form>
+                    <HelpTip text="Cliquez pour basculer : acompte reçu après vérification du virement, solde encaissé à la livraison." />
+                  </div>
                 </div>
                 <form
                   action={updateOrderStatus.bind(null, o.id)}

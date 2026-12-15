@@ -61,12 +61,21 @@ export default async function CGVPage() {
         <h2>Article 4 — Commande et paiement</h2>
         <p>
           La commande est confirmée après validation de l'aperçu de la création
-          et renseignement d'une adresse de livraison. Un acompte de 40 % du
-          montant total est demandé à la commande ; le solde est dû à la
-          livraison. <strong>[À COMPLÉTER — moyens de paiement acceptés et
-          modalités exactes (virement, espèces à la livraison, etc.)]</strong>.
+          et renseignement d'une adresse de livraison. Deux modes de paiement
+          sont proposés :
         </p>
-      </div>
+        <ul>
+          <li>
+            <strong>Virement bancaire (RIB)</strong> : un acompte de 40 % du
+            montant total est à virer à la commande, le solde étant réglé à la
+            livraison. La fabrication démarre à réception de l'acompte.
+          </li>
+          <li>
+            <strong>Paiement à la livraison</strong> : la totalité du montant
+            est réglée à la remise de la commande.
+          </li>
+        </ul>
+        </div>
 
       <div>
         <h2>Article 5 — Fabrication et délais</h2>

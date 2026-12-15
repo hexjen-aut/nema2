@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { submitOrder } from "./actions";
 import { createClient as createClientBrowser } from "@/lib/supabase/client";
+import { PAYMENT_METHOD_LABELS, computeDeposit, type PaymentMethod } from "@/lib/payment";
 
 type MaterialColor = {
   id: string;
@@ -114,6 +115,7 @@ export default function Configurator({ product }: { product: Product }) {
   const [sizeId, setSizeId] = useState<string | null>(product.product_sizes[0]?.id ?? null);
   const [optionIds, setOptionIds] = useState<string[]>([]);
   const [quantity, setQuantity] = useState(1);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("rib");
   const [comments, setComments] = useState("");
 
   const [generatedImageUrl, setGeneratedImageUrl] = useState<string | null>(null);
@@ -153,6 +155,7 @@ export default function Configurator({ product }: { product: Product }) {
   }, [product.base_price, selectedMaterial, selectedSize, selectedOptions]);
 
   const totalPrice = unitPrice * quantity;
+  const depositNow = computeDeposit(totalPrice, paymentMethod);
 
   // Compteur "X/5" approximatif : Fil, Couleur, Taille (ou non applicable),
   // Options et Personnalisation étant les 5 catégories du cahier des charges.
@@ -241,6 +244,7 @@ export default function Configurator({ product }: { product: Product }) {
       optionIds,
       totalPrice: unitPrice,
       quantity,
+      paymentMethod,
       comments,
       address: {
         label: addressLabel,
@@ -571,7 +575,35 @@ export default function Configurator({ product }: { product: Product }) {
 
           <div>
             <p className="font-display text-3xl text-orange">{totalPrice.toFixed(0)} DH</p>
-            <p className="text-xs text-noir/50">Acompte de 40% à la commande, solde à la livraison.</p>
+            <p className="text-xs text-noir/50">
+              {paymentMethod === "rib"
+                ? `Acompte de ${depositNow.toFixed(0)} DH (40 %) par virement à la commande, solde de ${(totalPrice - depositNow).toFixed(0)} DH à la livraison.`
+                : `Aucun paiement à la commande : ${totalPrice.toFixed(0)} DH à régler à la livraison.`}
+            </p>
+          </div>
+
+          <div className="space-y-2 border-t border-noir/10 pt-5">
+            <p className="text-xs tracking-label text-noir/40">PAIEMENT</p>
+            {(["rib", "cod"] as PaymentMethod[]).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setPaymentMethod(m)}
+                aria-pressed={paymentMethod === m}
+                className={`w-full rounded-xl border p-3 text-left transition-colors ${
+                  paymentMethod === m
+                    ? "border-orange bg-orange/10"
+                    : "border-noir/10 hover:border-orange/50"
+                }`}
+              >
+                <p className="text-sm">{PAYMENT_METHOD_LABELS[m]}</p>
+                <p className="text-xs text-noir/50">
+                  {m === "rib"
+                    ? "Acompte de 40 % par virement, solde à la livraison."
+                    : "Tout est réglé à la remise de la commande."}
+                </p>
+              </button>
+            ))}
           </div>
 
           <div className="space-y-3 border-t border-noir/10 pt-5">
