@@ -1,8 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
-import { updateSiteContent, removeSiteContent } from "./actions";
+import { updateSiteContent, removeSiteContent, setSiteContentImage } from "./actions";
 import { CONTENT_KEYS } from "./content-keys";
 import ImageUploadField from "@/components/admin/ImageUploadField";
 import HelpTip from "@/components/admin/HelpTip";
+import ReframeButton from "@/components/admin/ReframeButton";
 
 export default async function ContenuPage() {
   const supabase = createClient();
@@ -65,12 +66,21 @@ export default async function ContenuPage() {
                   </form>
 
                   {imageUrl && (
-                    <form action={removeSiteContent.bind(null, c.key)} className="mt-2 flex items-center gap-1.5">
+                    <div className="mt-2 flex items-center gap-4">
+                    <ReframeButton
+                      url={imageUrl}
+                      aspect={c.aspect}
+                      folder="site-content"
+                      prefix={c.key}
+                      onSave={setSiteContentImage.bind(null, c.key)}
+                    />
+                    <form action={removeSiteContent.bind(null, c.key)} className="flex items-center gap-1.5">
                       <button type="submit" className="text-xs text-ink/40 hover:text-red-700">
                         Retirer l'image
                       </button>
                       <HelpTip text="Supprime la photo actuelle. Le site affichera un emplacement réservé à la place, tant qu'aucune nouvelle photo n'est envoyée." />
                     </form>
+                    </div>
                   )}
                 </div>
               );

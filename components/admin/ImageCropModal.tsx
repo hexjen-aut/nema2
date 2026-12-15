@@ -10,12 +10,16 @@ const VIEWPORT_WIDTH = 320;
 // une fois publiée.
 export default function ImageCropModal({
   file,
+  src,
   aspect,
+  title = "Cadrer la photo",
   onCancel,
   onConfirm,
 }: {
-  file: File;
+  file?: File;
+  src?: string;
   aspect: number;
+  title?: string;
   onCancel: () => void;
   onConfirm: (blob: Blob) => void;
 }) {
@@ -32,16 +36,31 @@ export default function ImageCropModal({
   );
 
   useEffect(() => {
-    const url = URL.createObjectURL(file);
+    setImgEl(null);
+    const objectUrl = file ? URL.createObjectURL(file) : null;
     const img = new window.Image();
     img.onload = () => {
+      // Cadrage initial centré sur l'image.
+      const cover = Math.max(viewport.w / img.naturalWidth, viewport.h / img.naturalHeight);
       setImgEl(img);
       setZoom(1);
-      setOffset({ x: 0, y: 0 });
+      setOffset({
+        x: (viewport.w - img.naturalWidth * cover) / 2,
+        y: (viewport.h - img.naturalHeight * cover) / 2,
+      });
     };
-    img.src = url;
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+    if (objectUrl) {
+      img.src = objectUrl;
+    } else if (src) {
+      // Image déjà en ligne : CORS ouvert côté stockage, paramètre pour éviter
+      // une réponse en cache sans en-têtes CORS (canvas "taché").
+      img.crossOrigin = "anonymous";
+      img.src = `${src}${src.includes("?") ? "&" : "?"}reframe=${Date.now()}`;
+    }
+    return () => {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [file, src, viewport.w, viewport.h]);
 
   if (!imgEl) {
     return (
@@ -85,14 +104,18 @@ export default function ImageCropModal({
   }
 
   function handleZoomChange(nextZoom: number) {
+    // Le zoom garde le centre du cadre fixe.
+    const cx = (viewport.w / 2 - offset.x) / scale;
+    const cy = (viewport.h / 2 - offset.y) / scale;
+    const nextScale = coverScale * nextZoom;
+    const nextDispW = img.naturalWidth * nextScale;
+    const nextDispH = img.naturalHeight * nextScale;
+    const x = viewport.w / 2 - cx * nextScale;
+    const y = viewport.h / 2 - cy * nextScale;
     setZoom(nextZoom);
-    setOffset((o) => {
-      const nextScale = coverScale * nextZoom;
-      const nextDispW = img.naturalWidth * nextScale;
-      const nextDispH = img.naturalHeight * nextScale;
-      const minX = viewport.w - nextDispW;
-      const minY = viewport.h - nextDispH;
-      return { x: Math.min(0, Math.max(minX, o.x)), y: Math.min(0, Math.max(minY, o.y)) };
+    setOffset({
+      x: Math.min(0, Math.max(viewport.w - nextDispW, x)),
+      y: Math.min(0, Math.max(viewport.h - nextDispH, y)),
     });
   }
 
@@ -122,7 +145,7 @@ export default function ImageCropModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-noir/50 p-6">
       <div className="w-full max-w-md rounded-2xl border border-ink/10 bg-card p-5">
-        <p className="font-display text-lg">Cadrer la photo</p>
+        <p className="font-display text-lg">{title}</p>
         <p className="mt-1 text-xs text-ink/50">
           Glissez pour repositionner, utilisez le curseur pour zoomer.
         </p>
@@ -144,6 +167,7 @@ export default function ImageCropModal({
             style={{
               width: dispW,
               height: dispH,
+              maxWidth: "none",
               left: offset.x,
               top: offset.y,
             }}

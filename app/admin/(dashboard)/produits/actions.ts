@@ -110,3 +110,17 @@ export async function deleteProduct(productId: string) {
   await supabase.from("products").delete().eq("id", productId);
   revalidatePath("/admin/produits");
 }
+
+export async function replaceProductImage(imageId: string, oldUrl: string, newUrl: string) {
+  const supabase = createClient();
+  await supabase.from("product_images").update({ url: newUrl }).eq("id", imageId);
+
+  const marker = "/nema-products/";
+  const idx = oldUrl.indexOf(marker);
+  if (idx !== -1) {
+    await supabase.storage.from("nema-products").remove([oldUrl.slice(idx + marker.length)]);
+  }
+
+  revalidatePath("/admin/produits");
+  revalidatePath("/");
+}

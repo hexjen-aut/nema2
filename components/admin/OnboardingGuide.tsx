@@ -2,7 +2,15 @@
 
 import { useEffect, useState } from "react";
 
-const STORAGE_KEY = "nema-admin-tutorial-vu";
+const STORAGE_KEY = "nema-admin-tutorial-vu-v2";
+
+const START_STEPS = [
+  "Paiement : saisissez le RIB sur lequel les clientes verseront leur acompte.",
+  "Livraison : créez vos zones avec leurs frais et leur délai de transport.",
+  "Contenu Home et Catégories : ajoutez les photos de la page d'accueil et de chaque catégorie.",
+  "Produits : vérifiez les prix et ajoutez plusieurs photos par pièce.",
+  "Commandes : c'est ici que vous suivez, encaissez et expédiez chaque commande.",
+];
 
 const SECTIONS = [
   {
@@ -28,6 +36,22 @@ const SECTIONS = [
   {
     title: "Contenu Home",
     text: "Les photos affichées sur la page d'accueil du site (Hero, Philosophie...). Tant qu'aucune photo n'est ajoutée, un emplacement réservé s'affiche à la place sur le site.",
+  },
+  {
+    title: "Paiement",
+    text: "Le RIB affiché aux clientes qui paient par virement. Elles versent 40 % à la commande (acompte), le solde à la livraison. En paiement à la livraison, tout est réglé à la remise du colis.",
+  },
+  {
+    title: "Livraison",
+    text: "Vos zones de livraison : frais, délai (min et max) et seuil de livraison offerte. La cliente choisit sa zone à la commande et les frais s'ajoutent au total.",
+  },
+  {
+    title: "Encaisser et expédier une commande",
+    text: "Dans Commandes, cochez \"Acompte reçu\" une fois le virement vérifié, puis \"Solde encaissé\" à la livraison. Quand le colis part, renseignez le transporteur et le numéro de suivi : la cliente peut être prévenue par email.",
+  },
+  {
+    title: "Cadrer une photo",
+    text: "À chaque envoi, une fenêtre s'ouvre : glissez l'image pour la positionner et utilisez le curseur pour zoomer, puis \"Valider le cadrage\". Pour modifier une photo déjà en ligne, cliquez sur \"Recadrer\" sous la photo.",
   },
   {
     title: "Clients",
@@ -73,6 +97,15 @@ export default function OnboardingGuide() {
             <p className="mt-1 text-sm text-ink/60">
               Un rappel rapide de ce que fait chaque section.
             </p>
+
+            <div className="mt-5 rounded-xl bg-ivoire p-4">
+              <p className="text-sm font-medium text-noir">Pour démarrer, dans cet ordre</p>
+              <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-ink/70">
+                {START_STEPS.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ol>
+            </div>
 
             <div className="mt-5 space-y-4">
               {SECTIONS.map((s) => (
