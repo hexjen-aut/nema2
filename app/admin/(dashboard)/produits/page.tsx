@@ -5,9 +5,11 @@ import {
   deleteProduct,
   addProductImage,
   deleteProductImage,
+  replaceProductImage,
 } from "./actions";
 import ImageUploadField from "@/components/admin/ImageUploadField";
 import HelpTip from "@/components/admin/HelpTip";
+import ReframeButton from "@/components/admin/ReframeButton";
 
 export default async function ProduitsPage() {
   const supabase = createClient();
@@ -75,7 +77,7 @@ export default async function ProduitsPage() {
           rows={2}
         />
         <div className="col-span-full">
-          <ImageUploadField name="images_url" folder="products" label="Photos (plusieurs possibles)" multiple />
+          <ImageUploadField name="images_url" folder="products" label="Photos (plusieurs possibles)" multiple aspect={1} />
         </div>
 
         {/* Tailles (optionnel à la création, jusqu'à 4 — modifiable ensuite dans /admin/prix) */}
@@ -135,7 +137,8 @@ export default async function ProduitsPage() {
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-2">
                       {images.map((img: any) => (
-                        <div key={img.id} className="group relative">
+                        <div key={img.id} className="flex flex-col items-center gap-0.5">
+                        <div className="group relative">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={img.url}
@@ -154,6 +157,15 @@ export default async function ProduitsPage() {
                               ✕
                             </button>
                           </form>
+                        </div>
+                        <ReframeButton
+                          url={img.url}
+                          aspect={1}
+                          folder="products"
+                          prefix={p.id}
+                          onSave={replaceProductImage.bind(null, img.id, img.url)}
+                          className="text-[10px] text-ink/40 hover:text-clay transition-colors"
+                        />
                         </div>
                       ))}
                       <form action={addProductImage.bind(null, p.id)} className="flex items-end gap-1">

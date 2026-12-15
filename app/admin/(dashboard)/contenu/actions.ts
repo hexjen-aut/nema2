@@ -20,3 +20,10 @@ export async function removeSiteContent(key: string) {
   revalidatePath("/admin/contenu");
   revalidatePath("/");
 }
+
+export async function setSiteContentImage(key: string, imageUrl: string) {
+  const supabase = createClient();
+  await supabase.from("settings").upsert({ key, value: { image_url: imageUrl } });
+  revalidatePath("/admin/contenu");
+  revalidatePath("/");
+}

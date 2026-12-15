@@ -76,3 +76,11 @@ export async function deleteCategory(categoryId: string) {
   revalidatePath("/collections");
   revalidatePath("/");
 }
+
+export async function setCategoryImage(categoryId: string, imageUrl: string) {
+  const supabase = createClient();
+  await supabase.from("categories").update({ image_url: imageUrl }).eq("id", categoryId);
+  revalidatePath("/admin/categories");
+  revalidatePath("/collections");
+  revalidatePath("/");
+}

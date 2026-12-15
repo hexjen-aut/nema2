@@ -1,7 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
-import { createCategory, updateCategory, deleteCategory } from "./actions";
+import { createCategory, updateCategory, deleteCategory, setCategoryImage } from "./actions";
 import ImageUploadField from "@/components/admin/ImageUploadField";
 import HelpTip from "@/components/admin/HelpTip";
+import ReframeButton from "@/components/admin/ReframeButton";
 
 export default async function CategoriesPage() {
   const supabase = createClient();
@@ -64,6 +65,17 @@ export default async function CategoriesPage() {
                 </div>
               )}
             </div>
+            {c.image_url && (
+              <div className="-mt-1 mb-3">
+                <ReframeButton
+                  url={c.image_url}
+                  aspect={4 / 5}
+                  folder="categories"
+                  prefix={c.id}
+                  onSave={setCategoryImage.bind(null, c.id)}
+                />
+              </div>
+            )}
 
             <form action={updateCategory.bind(null, c.id)} className="space-y-2 text-sm">
               <input

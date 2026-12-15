@@ -2,53 +2,16 @@
 
 import { useRef, useState } from "react";
 import ImageCropModal from "@/components/admin/ImageCropModal";
-
-type Folder = "site-content" | "categories" | "products";
+import { uploadOne, type UploadFolder } from "@/components/admin/upload";
 
 type UploadedFile = { name: string; url: string };
 
-function uploadOne(
-  file: File | Blob,
-  folder: Folder,
-  prefix: string | undefined,
-  onProgress: (pct: number) => void
-): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/api/admin/upload");
-
-    xhr.upload.onprogress = (e) => {
-      if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
-    };
-
-    xhr.onload = () => {
-      try {
-        const body = JSON.parse(xhr.responseText);
-        if (xhr.status >= 200 && xhr.status < 300 && body.url) {
-          resolve(body.url as string);
-        } else {
-          reject(new Error(body.error || "Échec de l'envoi."));
-        }
-      } catch {
-        reject(new Error("Réponse invalide du serveur."));
-      }
-    };
-    xhr.onerror = () => reject(new Error("Erreur réseau pendant l'envoi."));
-
-    const fd = new FormData();
-    fd.append("file", file, "image.jpg");
-    fd.append("folder", folder);
-    if (prefix) fd.append("prefix", prefix);
-    xhr.send(fd);
-  });
-}
-
 // Champ d'envoi d'image(s) avec barre de progression réelle (suivi des
-// octets envoyés). Si "aspect" est fourni (mode simple photo), l'utilisatrice
-// cadre d'abord l'image dans le rapport largeur/hauteur utilisé sur le site
-// avant l'envoi. Une fois l'envoi terminé, l'URL obtenue est déposée dans un
-// champ caché du formulaire parent — le reste du formulaire (nom,
-// description...) se soumet ensuite normalement.
+// octets envoyés). Si "aspect" est fourni, chaque photo est d'abord cadrée
+// (une par une quand on en choisit plusieurs) dans le rapport largeur/hauteur
+// utilisé sur le site, avant l'envoi. Une fois l'envoi terminé, les URL
+// obtenues sont déposées dans des champs cachés du formulaire parent — le
+// reste du formulaire (nom, description...) se soumet ensuite normalement.
 export default function ImageUploadField({
   name,
   folder,
@@ -59,7 +22,7 @@ export default function ImageUploadField({
   aspect,
 }: {
   name: string;
-  folder: Folder;
+  folder: UploadFolder;
   prefix?: string;
   label?: string;
   multiple?: boolean;
@@ -70,7 +33,9 @@ export default function ImageUploadField({
   const [progress, setProgress] = useState<number | null>(null);
   const [uploaded, setUploaded] = useState<UploadedFile[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [cropFile, setCropFile] = useState<File | null>(null);
+  const [queue, setQueue] = useState<File[]>([]);
+  const [cropped, setCropped] = useState<{ blob: Blob; name: string }[]>([]);
+  const [total, setTotal] = useState(0);
 
   async function uploadFiles(files: (File | Blob)[], names: string[]) {
     setError(null);
@@ -103,8 +68,10 @@ export default function ImageUploadField({
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
 
-    if (aspect && !multiple) {
-      setCropFile(files[0]);
+    if (aspect) {
+      setCropped([]);
+      setTotal(files.length);
+      setQueue(files);
       return;
     }
 
@@ -112,17 +79,32 @@ export default function ImageUploadField({
   }
 
   function cancelCrop() {
-    setCropFile(null);
+    setQueue([]);
+    setCropped([]);
+    setTotal(0);
     if (inputRef.current) inputRef.current.value = "";
   }
 
   function confirmCrop(blob: Blob) {
-    const name = cropFile?.name || "image.jpg";
-    setCropFile(null);
-    uploadFiles([blob], [name]);
+    const current = queue[0];
+    const done = [...cropped, { blob, name: current?.name || "image.jpg" }];
+    const rest = queue.slice(1);
+    if (rest.length > 0) {
+      setCropped(done);
+      setQueue(rest);
+      return;
+    }
+    setQueue([]);
+    setCropped([]);
+    setTotal(0);
+    uploadFiles(
+      done.map((d) => d.blob),
+      done.map((d) => d.name)
+    );
   }
 
   const uploading = progress !== null && progress < 100;
+  const position = total - queue.length + 1;
 
   return (
     <div>
@@ -137,8 +119,15 @@ export default function ImageUploadField({
         className="mt-1 w-full text-xs disabled:opacity-50"
       />
 
-      {cropFile && (
-        <ImageCropModal file={cropFile} aspect={aspect!} onCancel={cancelCrop} onConfirm={confirmCrop} />
+      {queue.length > 0 && aspect && (
+        <ImageCropModal
+          key={`${position}-${queue[0].name}`}
+          file={queue[0]}
+          aspect={aspect}
+          title={total > 1 ? `Cadrer la photo ${position} sur ${total}` : "Cadrer la photo"}
+          onCancel={cancelCrop}
+          onConfirm={confirmCrop}
+        />
       )}
 
       {progress !== null && (
